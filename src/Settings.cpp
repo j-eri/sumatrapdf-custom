@@ -661,6 +661,7 @@ static const FieldInfo gThemeFields[] = {
     {offsetof(Theme, controlBackgroundColor), SettingType::Color, (intptr_t)""},
     {offsetof(Theme, activeTabBackgroundColor), SettingType::Color, (intptr_t)""},
     {offsetof(Theme, inactiveTabBackgroundColor), SettingType::Color, (intptr_t)""},
+    {offsetof(Theme, tabBarBackgroundColor), SettingType::Color, (intptr_t)""},
     {offsetof(Theme, linkColor), SettingType::Color, (intptr_t)""},
     {offsetof(Theme, disabledTextColor), SettingType::Color, (intptr_t)""},
     {offsetof(Theme, darkerTextColor), SettingType::Color, (intptr_t)""},
@@ -680,14 +681,16 @@ static const StructInfo gThemeInfo = {
     sizeof(Theme),
     (u16)dimof(gThemeFields),
     gThemeFields,
-    "Name\0TextColor\0BackgroundColor\0ControlBackgroundColor\0ActiveTabBackgroundColor\0InactiveTabBackgroundColor\0Li"
+    "Name\0TextColor\0BackgroundColor\0ControlBackgroundColor\0ActiveTabBackgroundColor\0InactiveTabBackgroundColor\0TabBarBackgroundColor\0Li"
     "nkColor\0DisabledTextColor\0DarkerTextColor\0HotBackgroundColor\0EdgeColor\0HotEdgeColor\0DisabledEdgeColor\0Error"
     "BackgroundColor\0NotificationBackgroundColor\0NotificationHighlightColor\0NotificationHighlightTextColor\0HoverPre"
     "viewBackgroundColor\0HoverPreviewEdgeColor\0ColorizeControls",
     "name of the theme, as shown in the Settings / Theme menu\0color of text in menus, toolbar, tabs and "
     "sidebars\0background color of the window around the document\0background color of toolbar, tabs, sidebars and "
     "dialogs\0background color of the active tab; if empty, uses ControlBackgroundColor\0background color of inactive "
-    "tabs; if empty, derived from ControlBackgroundColor\0color of clickable links in the UI\0color of disabled "
+    "tabs; if empty, derived from ControlBackgroundColor\0background color of the empty part of the tab bar, to "
+    "the right of the last tab; if empty, uses ActiveTabBackgroundColor\0color of clickable links in the UI\0"
+    "color of disabled "
     "(grayed out) text; if empty, derived from the colors above\0color of secondary / muted text like the page label; "
     "if empty, derived from the colors above\0background color of a control the mouse is over; if empty, derived from "
     "the colors above\0color of control borders and separators; if empty, derived from the colors above\0border color "
@@ -699,7 +702,7 @@ static const StructInfo gThemeInfo = {
     "yellow in light themes, HotBackgroundColor in dark ones\0border color of the citation hover preview; if empty, "
     "uses HotEdgeColor\0if true, apply the theme colors to Windows controls and window areas too",
     false};
-static_assert(dimof(gThemeFields) == 20);
+static_assert(dimof(gThemeFields) == 21);
 
 static const FieldInfo gTabFileFields[] = {
     {offsetof(TabFile, path), SettingType::String, (intptr_t)""},
@@ -1558,6 +1561,7 @@ static const FieldInfo gTheme_1_Fields[] = {
     {offsetof(Theme, controlBackgroundColor), SettingType::Color, (intptr_t)""},
     {offsetof(Theme, activeTabBackgroundColor), SettingType::Color, (intptr_t)""},
     {offsetof(Theme, inactiveTabBackgroundColor), SettingType::Color, (intptr_t)""},
+    {offsetof(Theme, tabBarBackgroundColor), SettingType::Color, (intptr_t)""},
     {offsetof(Theme, linkColor), SettingType::Color, (intptr_t)""},
     {offsetof(Theme, disabledTextColor), SettingType::Color, (intptr_t)""},
     {offsetof(Theme, darkerTextColor), SettingType::Color, (intptr_t)""},
@@ -1577,14 +1581,16 @@ static const StructInfo gTheme_1_Info = {
     sizeof(Theme),
     (u16)dimof(gTheme_1_Fields),
     gTheme_1_Fields,
-    "Name\0TextColor\0BackgroundColor\0ControlBackgroundColor\0ActiveTabBackgroundColor\0InactiveTabBackgroundColor\0Li"
+    "Name\0TextColor\0BackgroundColor\0ControlBackgroundColor\0ActiveTabBackgroundColor\0InactiveTabBackgroundColor\0TabBarBackgroundColor\0Li"
     "nkColor\0DisabledTextColor\0DarkerTextColor\0HotBackgroundColor\0EdgeColor\0HotEdgeColor\0DisabledEdgeColor\0Error"
     "BackgroundColor\0NotificationBackgroundColor\0NotificationHighlightColor\0NotificationHighlightTextColor\0HoverPre"
     "viewBackgroundColor\0HoverPreviewEdgeColor\0ColorizeControls",
     "name of the theme, as shown in the Settings / Theme menu\0color of text in menus, toolbar, tabs and "
     "sidebars\0background color of the window around the document\0background color of toolbar, tabs, sidebars and "
     "dialogs\0background color of the active tab; if empty, uses ControlBackgroundColor\0background color of inactive "
-    "tabs; if empty, derived from ControlBackgroundColor\0color of clickable links in the UI\0color of disabled "
+    "tabs; if empty, derived from ControlBackgroundColor\0background color of the empty part of the tab bar, to "
+    "the right of the last tab; if empty, uses ActiveTabBackgroundColor\0color of clickable links in the UI\0"
+    "color of disabled "
     "(grayed out) text; if empty, derived from the colors above\0color of secondary / muted text like the page label; "
     "if empty, derived from the colors above\0background color of a control the mouse is over; if empty, derived from "
     "the colors above\0color of control borders and separators; if empty, derived from the colors above\0border color "
@@ -1596,7 +1602,7 @@ static const StructInfo gTheme_1_Info = {
     "yellow in light themes, HotBackgroundColor in dark ones\0border color of the citation hover preview; if empty, "
     "uses HotEdgeColor\0if true, apply the theme colors to Windows controls and window areas too",
     false};
-static_assert(dimof(gTheme_1_Fields) == 20);
+static_assert(dimof(gTheme_1_Fields) == 21);
 
 static const FieldInfo gThemesFields[] = {
     {offsetof(Themes, themes), SettingType::Array, (intptr_t)&gTheme_1_Info},

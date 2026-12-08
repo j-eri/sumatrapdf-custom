@@ -154,6 +154,9 @@ struct Theme {
     // background color of inactive tabs; if empty, derived from
     // ControlBackgroundColor
     ParsedColor inactiveTabBackgroundColor;
+    // background color of the empty part of the tab bar, to the right of
+    // the last tab; if empty, uses ActiveTabBackgroundColor
+    ParsedColor tabBarBackgroundColor;
     // color of clickable links in the UI
     ParsedColor linkColor;
     // color of disabled (grayed out) text; if empty, derived from the

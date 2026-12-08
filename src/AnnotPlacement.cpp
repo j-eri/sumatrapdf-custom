@@ -496,16 +496,21 @@ static void PaintInkPlacement(MainWindow* win, HDC hdc, DisplayModel* dm) {
 
     Gdiplus::Graphics gs(hdc);
     gs.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
-    // the stroke the ink button's drop-down is set to make: its color at its
-    // opacity, as wide as the saved stroke will be at this zoom
-    Color col = GetParsedColor(gSettings->annotations.inkColor, kInkDefaultColor);
+    // the stroke the pen that started this placement makes: a command's own
+    // color and width (e.g. a Shortcuts pen button) override the
+    // Annotations.Ink* defaults, so the preview matches what is created
+    AnnotCreateArgs penArgs;
+    penArgs.annotType = AnnotationType::Ink;
+    SetAnnotCreateArgs(penArgs, FindCustomCommand(p.cmdId));
+    Color col = penArgs.col.parsedOk ? penArgs.col.col
+                                     : GetParsedColor(gSettings->annotations.inkColor, kInkDefaultColor);
     u8 r, g, b;
     UnpackColor(col, r, g, b);
     u8 a = GetAlpha(col);
     // no alpha written out is opaque
     Gdiplus::Color strokeCol(a == 0 ? 255 : a, r, g, b);
     Gdiplus::REAL width = (Gdiplus::REAL)std::max(DpiScale(2), 1);
-    int bw = gSettings->annotations.inkBorderWidth;
+    int bw = penArgs.borderWidth >= 0 ? penArgs.borderWidth : gSettings->annotations.inkBorderWidth;
     if (bw > 0) {
         width = (Gdiplus::REAL)std::max(1.f, (float)bw * PxPerPagePt(dm, pageNo));
     }

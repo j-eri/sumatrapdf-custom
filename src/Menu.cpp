@@ -1528,6 +1528,12 @@ HMENU BuildMenu(MainWindow* win) {
     auto* ctx = NewBuildMenuCtx(tab, Point{0, 0});
     AutoDelete delCtx(ctx);
     HMENU mainMenu = BuildMenuFromDef(menuDefMenubar, CreateMenu(), ctx);
+    // 改造: メニューバーの右側に、このビルドの名前・バージョン・ビルド日を表示する。
+    // クリックできない項目なので、ラベル表示専用。
+    {
+        TempStr label = fmt("　　　　　SumatraPDF改修版  v%s  (%s)", currentVersion, BuiltOnDate());
+        AppendMenuW(mainMenu, MF_STRING | MF_DISABLED, (UINT_PTR)0, ToWStrTemp(label).s);
+    }
     // BuildMenuFromDef just set the global to this window's submenu
     win->menuReadAloud = GetReadAloudAppSubmenu();
     return mainMenu;

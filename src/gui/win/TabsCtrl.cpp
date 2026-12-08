@@ -1356,7 +1356,9 @@ LRESULT TabsCtrl::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (clientRc.IsEmpty()) {
                 return 0;
             }
-            Color bgCol = GetColor(kColTabBg);
+            // the strip behind the tabs. Read gColsTab directly: this is the
+            // window's own GetColor(), which resolves against gColsWin
+            Color bgCol = gColsTab[kColTabBarBg];
             if (vroot) {
                 PaintVirtTree(vroot, hdc, clientRc, bgCol);
             } else {

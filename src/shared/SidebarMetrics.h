@@ -4,4 +4,4 @@
 // smallest sizes of the sidebar and its ToC panel, and the splitter's width
 constexpr int kSidebarMinDx = 150;
 constexpr int kTocMinDy = 100;
-constexpr int kSplitterDx = 5;
+constexpr int kSplitterDx = 10;
