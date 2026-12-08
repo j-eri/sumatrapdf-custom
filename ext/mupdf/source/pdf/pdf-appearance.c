@@ -1055,7 +1055,11 @@ pdf_write_ink_appearance(fz_context *ctx, pdf_annot *annot, fz_buffer *buf, fz_r
 	fz_point p;
 	int sc;
 
-	pdf_write_opacity(ctx, annot, buf, res);
+	/* a translucent ink stroke is a highlighter: multiply keeps the text
+	   under it black instead of washing it out, the way a Highlight
+	   annotation does. An opaque pen keeps normal blending so it covers */
+	pdf_write_opacity_blend_mode(ctx, annot, buf, res,
+		pdf_annot_opacity(ctx, annot) < 1 ? FZ_BLEND_MULTIPLY : FZ_BLEND_NORMAL);
 	pdf_write_dash_pattern(ctx, annot, buf, res);
 	lw = pdf_write_border_appearance(ctx, annot, buf);
 	sc = pdf_write_stroke_color_appearance(ctx, annot, buf);

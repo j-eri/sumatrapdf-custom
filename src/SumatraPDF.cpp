@@ -5546,7 +5546,7 @@ static SaveChoice ShouldSaveAnnotationsDialog(HWND hwndParent, Str filePath) {
     s = Tr("Save to &new PDF");
     buttons[1].pszButtonText = CWStrTemp(s);
     buttons[2].nButtonID = kBtnIdDiscard;
-    s = Tr("&Discard changes");
+    s = Tr("Do&n't Save");
     buttons[2].pszButtonText = CWStrTemp(s);
     buttons[3].nButtonID = IDCANCEL;
     s = Tr("&Cancel");

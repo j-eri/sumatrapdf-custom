@@ -1064,6 +1064,11 @@ Color ThemeActiveTabBackgroundColor() {
                             : GetThemeCol(gCurrentTheme->activeTabBackgroundColor, ThemeWindowControlBackgroundColor());
 }
 
+// the strip behind the tabs, which is only visible right of the last tab
+Color ThemeTabBarBackgroundColor() {
+    return GetThemeCol(gCurrentTheme->tabBarBackgroundColor, ThemeActiveTabBackgroundColor());
+}
+
 Color ThemeInactiveTabBackgroundColor() {
     if (gUseHighContrast) {
         return SysWindowBgColor();
