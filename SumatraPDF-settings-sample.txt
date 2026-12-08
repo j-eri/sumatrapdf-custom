@@ -305,10 +305,6 @@ Shortcuts [
 		ToolbarSvgIcon = <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M3 17 C 7 9, 11 20, 15 12 S 20 7, 21 9" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round"/></svg>
 	]
 	[
-		Cmd = CmdCreateAnnotText
-		ToolbarText = 付箋
-	]
-	[
 		Cmd = CmdCreateAnnotFreeText
 		ToolbarText = 文字
 	]
@@ -317,16 +313,8 @@ Shortcuts [
 		ToolbarText = 四角
 	]
 	[
-		Cmd = CmdCreateAnnotStamp
-		ToolbarText = スタンプ
-	]
-	[
 		Cmd = CmdDeleteAnnotation
 		ToolbarText = 削除
-	]
-	[
-		Cmd = CmdToggleShowAnnotations
-		ToolbarText = 注釈表示
 	]
 	[
 		Cmd = CmdUndo
@@ -376,7 +364,7 @@ FileStates [
 		DisplayMode = continuous
 		Zoom = fit page
 		MeasurementScale = 0
-		OpenCount = 2
+		OpenCount = 5
 		PageNo = 1
 		PageCount = 185
 		FlatPageNo = 0

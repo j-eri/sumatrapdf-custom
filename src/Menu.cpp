@@ -1528,12 +1528,6 @@ HMENU BuildMenu(MainWindow* win) {
     auto* ctx = NewBuildMenuCtx(tab, Point{0, 0});
     AutoDelete delCtx(ctx);
     HMENU mainMenu = BuildMenuFromDef(menuDefMenubar, CreateMenu(), ctx);
-    // 改造: メニューバーの右側に、このビルドの名前・バージョン・ビルド日を表示する。
-    // クリックできない項目なので、ラベル表示専用。
-    {
-        TempStr label = fmt("　　　　　SumatraPDF改修版  v%s  (%s)", currentVersion, BuiltOnDate());
-        AppendMenuW(mainMenu, MF_STRING | MF_DISABLED, (UINT_PTR)0, ToWStrTemp(label).s);
-    }
     // BuildMenuFromDef just set the global to this window's submenu
     win->menuReadAloud = GetReadAloudAppSubmenu();
     return mainMenu;
@@ -1841,10 +1835,25 @@ void RebuildMenuBarButtons(MainWindow* win) {
         if (!mii.hSubMenu || !mii.cch) {
             continue;
         }
-        mii.cch++;
-        WCHAR* name = AllocArrayTemp<WCHAR>((int)mii.cch);
-        mii.dwTypeData = name;
+        // 改造: 左右に余白を入れて、押せる範囲を広げて分かりやすくする
+        const int kPad = 3; // 片側のスペース数
+        int nameLen = (int)mii.cch + 1;
+        WCHAR* buf = AllocArrayTemp<WCHAR>(nameLen + (2 * kPad) + 1);
+        mii.cch = (uint)nameLen;
+        mii.dwTypeData = buf + kPad;
         GetMenuItemInfoW(menu, i, TRUE, &mii);
+        for (int k = 0; k < kPad; k++) {
+            buf[k] = L' ';
+        }
+        int realLen = 0;
+        while (buf[kPad + realLen] != 0) {
+            realLen++;
+        }
+        for (int k = 0; k < kPad; k++) {
+            buf[kPad + realLen + k] = L' ';
+        }
+        buf[kPad + realLen + kPad] = 0;
+        WCHAR* name = buf;
 
         TBBUTTON b{};
         b.iBitmap = I_IMAGENONE;
@@ -1852,6 +1861,19 @@ void RebuildMenuBarButtons(MainWindow* win) {
         b.fsState = TBSTATE_ENABLED;
         b.fsStyle = BTNS_AUTOSIZE | BTNS_SHOWTEXT;
         b.iString = (INT_PTR)name;
+        TbAddButtons(hwndMb, 1, &b);
+    }
+
+    // 改造: メニューバーの右端に、このビルドの名前・バージョン・ビルド日を表示する。
+    // 押せないボタンとして置くだけのラベル。
+    {
+        TempStr label = fmt("　　　　　SumatraPDF改修版  v%s  (%s)", currentVersion, BuiltOnDate());
+        TBBUTTON b{};
+        b.iBitmap = I_IMAGENONE;
+        b.idCommand = kMenuBarCmdLast;
+        b.fsState = 0; // 押せない
+        b.fsStyle = BTNS_AUTOSIZE | BTNS_SHOWTEXT;
+        b.iString = (INT_PTR)ToWStrTemp(label).s;
         TbAddButtons(hwndMb, 1, &b);
     }
 
