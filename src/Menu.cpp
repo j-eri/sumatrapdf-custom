@@ -1645,8 +1645,26 @@ int GetMenuBarRebarHeight(MainWindow* win) {
     return ideal;
 }
 
+constexpr const WCHAR* kMenuBarPadProp = L"SumatraMenuBarPad"; // pad + 1
+
+// 改造: 最後のメニュー（Help）より右側かどうか。右端のボタンはビルド名の
+// ラベルなので数えない。そこはタイトルバーとしてつかめるようにする。
+static bool IsRightOfMenuBarItems(HWND hwndTb, LPARAM screenPos) {
+    int btnCount = hwndTb ? TbGetButtonCount(hwndTb) : 0;
+    if (btnCount < 2) {
+        return false;
+    }
+    Rect rc = TbGetItemRect(hwndTb, btnCount - 2);
+    Point pt = HwndScreenToClient(hwndTb, Point(GET_X_LPARAM(screenPos), GET_Y_LPARAM(screenPos)));
+    return pt.x >= rc.x + rc.dx;
+}
+
 static LRESULT CALLBACK MenuBarReBarWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass,
                                             DWORD_PTR /*dwRefData*/) {
+    // 改造: ラベルの部分はマウスを下の枠へ通し、ドラッグで動かせるようにする
+    if (WM_NCHITTEST == uMsg && IsRightOfMenuBarItems(GetDlgItem(hWnd, IDC_MENUBAR), lParam)) {
+        return HTTRANSPARENT;
+    }
     if (WM_ERASEBKGND == uMsg) {
         // always paint background with theme color to avoid gray strips in light theme
         HDC hdc = (HDC)wParam;
@@ -1684,12 +1702,16 @@ static LRESULT CALLBACK MenuBarReBarWndProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 
 static LRESULT CALLBACK MenuBarToolbarWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass,
                                               DWORD_PTR /*dwRefData*/) {
+    if (WM_NCHITTEST == uMsg && IsRightOfMenuBarItems(hWnd, lParam)) {
+        return HTTRANSPARENT;
+    }
     if (WM_ERASEBKGND == uMsg) {
         // don't erase background here; toolbar paints its own background during WM_PAINT
         // filling here causes visible flicker (erase then paint) during window resize
         return 1;
     }
     if (WM_NCDESTROY == uMsg) {
+        RemovePropW(hWnd, kMenuBarPadProp);
         RemoveWindowSubclass(hWnd, MenuBarToolbarWndProc, uIdSubclass);
     }
     return DefSubclassProc(hWnd, uMsg, wParam, lParam);
@@ -1808,6 +1830,40 @@ void UpdateCustomMenuBarMenuSelect(MainWindow* win, WPARAM wp, LPARAM lp) {
     gMenuBarPopupNav.currentFlags = flags;
 }
 
+// 改造: メニュー項目の左右に入れる余白（スペースの数）。狭い画面では減らす
+constexpr int kMenuBarMaxPad = 3;
+
+static int MenuBarPad(HWND hwndTb) {
+    int v = (int)(INT_PTR)GetPropW(hwndTb, kMenuBarPadProp);
+    return v > 0 ? v - 1 : kMenuBarMaxPad;
+}
+
+// The widest padding with which all the menus fit in maxDx.
+void FitMenuBarPadding(MainWindow* win, int maxDx) {
+    HWND hwndTb = win->hwndMenuToolbar;
+    int nMenus = hwndTb ? TbGetButtonCount(hwndTb) - 1 : 0; // the last one is the label
+    if (nMenus < 1 || maxDx <= 0) {
+        return;
+    }
+    int pad = MenuBarPad(hwndTb);
+    Rect rc = TbGetItemRect(hwndTb, nMenus - 1);
+    // what one step of padding adds to the row, measured on text so that
+    // leading / trailing spaces are not dropped
+    PlatformFont* font = GetAppMenuFont();
+    int spaceDx = PlatformFontMeasureText(font, StrL("x x")).dx - PlatformFontMeasureText(font, StrL("xx")).dx;
+    int stepDx = std::max(spaceDx, 1) * 2 * nMenus;
+    int dx = rc.x + rc.dx;
+    int want = kMenuBarMaxPad;
+    while (want > 0 && dx + ((want - pad) * stepDx) > maxDx) {
+        want--;
+    }
+    if (want == pad) {
+        return;
+    }
+    SetPropW(hwndTb, kMenuBarPadProp, (HANDLE)(INT_PTR)(want + 1));
+    RebuildMenuBarButtons(win);
+}
+
 void RebuildMenuBarButtons(MainWindow* win) {
     HWND hwndMb = win->hwndMenuToolbar;
     if (!hwndMb) {
@@ -1836,7 +1892,7 @@ void RebuildMenuBarButtons(MainWindow* win) {
             continue;
         }
         // 改造: 左右に余白を入れて、押せる範囲を広げて分かりやすくする
-        const int kPad = 3; // 片側のスペース数
+        const int kPad = MenuBarPad(hwndMb); // 片側のスペース数
         int nameLen = (int)mii.cch + 1;
         WCHAR* buf = AllocArrayTemp<WCHAR>(nameLen + (2 * kPad) + 1);
         mii.cch = (uint)nameLen;
@@ -1878,6 +1934,17 @@ void RebuildMenuBarButtons(MainWindow* win) {
     }
 
     TbAutoSize(hwndMb);
+
+    // WM_ERASEBKGND does nothing (see MenuBarToolbarWndProc), so text that is
+    // now elsewhere or gone has to be wiped here
+    if (HwndIsVisible(hwndMb)) {
+        HDC hdc = GetDC(hwndMb);
+        COLORREF prevCol = SetDCBrushColor(hdc, ThemeControlBackgroundColor());
+        HdcFillRect(hdc, HwndClientRect(hwndMb), (HBRUSH)GetStockObject(DC_BRUSH));
+        SetDCBrushColor(hdc, prevCol);
+        ReleaseDC(hwndMb, hdc);
+        HwndInvalidate(hwndMb);
+    }
 
     if (win->hwndMenuReBar) {
         Rect rc = TbGetItemRect(hwndMb, 0);

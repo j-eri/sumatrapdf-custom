@@ -89,6 +89,7 @@ static const i32 gNoDocWhitelist[] = {
     CmdScreenshot,
     CmdPasteClipboardImage,
     CmdTabGroupRestore,
+    CmdOneTab,
     CmdSetScreenshotHotkey,
     CmdStopReadAloud,
     CmdSumatraPDFWeb,

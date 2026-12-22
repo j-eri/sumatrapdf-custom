@@ -674,6 +674,10 @@ MenuDef menuDefSettings[] = {
 //[ ACCESSKEY_GROUP Favorites Menu
 MenuDef menuDefTabGroups[] = {
     {
+        StrL("OneTab: Put All Tabs In The List"),
+        CmdOneTab,
+    },
+    {
         TrN("Save Tab Group..."),
         CmdTabGroupSave,
     },

@@ -79,6 +79,28 @@ PowerPoint など一般的なアプリの終了ダイアログに表記を合わ
 
 - `src/shared/ToolbarCommon.cpp`
 
+### 7. タブを一覧にしまえるようにした（OneTab 風）
+
+ツールバーの「OneTab」ボタンで、開いているタブをまとめて閉じて一覧にしまいます。
+名前を押すと1つずつ、「すべて復元」でまとめて開き直せます。
+一覧は設定ファイルに保存されるので、アプリを閉じても残ります。
+ボタンは設定ファイルの `Shortcuts` に `Cmd = CmdOneTab` を書いて置いています。
+
+変更したファイル:
+
+- `src/OneTabList.h`（新規）, `src/HomePage.cpp`, `src/shared/HomePage.h` — 一覧画面
+- `src/SumatraPDF.cpp`, `src/CommandPalette.cpp`, `src/shared/Commands.h`, `src/shared/Commands.cpp`,
+  `src/shared/CommandAvailability.cpp`, `src/shared/MenuDefs.cpp`, `cmd/gen-commands.ts` — `CmdOneTab` の追加
+
+### 8. ウィンドウの幅が狭くても、上の空き部分をつかんで動かせるようにした
+
+メニューが幅いっぱいに広がると、つかむ場所がなくなり、右端のボタンも隠れていました。
+幅が足りないときはメニューの間隔を詰め、つかむ場所を必ず残すようにしています。
+
+変更したファイル:
+
+- `src/Menu.cpp`, `src/Menu.h`, `src/SumatraPDF.cpp`
+
 ## ビルド方法
 
 本家と同じです。Visual Studio 2022（C++ デスクトップ開発ワークロード）が必要です。

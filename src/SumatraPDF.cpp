@@ -7306,12 +7306,17 @@ static void SyncCaptionLayout(MainWindow* win) {
 
     if (twoRow) {
         win->capMenuSlot->dy = menuBarDy;
-        int rowDx = win->captionRect.dx;
-        if (rowDx <= 0) {
-            rowDx = HwndClientRect(win->hwndFrame).dx;
+        // 改造: captionRect は一つ前の幅なので使わない。狭い画面へ移した直後に
+        // メニューが広いまま残り、右端のボタンを隠すため、今の幅から求める
+        int rowDx = HwndClientRect(win->hwndFrame).dx;
+        if (!maximized && !win->IsFullScreenOrPresentation()) {
+            rowDx -= 2 * kFrameBorderSize;
         }
-        int menuMax = std::max(rowDx - (4 * winBtn), 0);
+        // two buttons' worth of room is always left to grab the window by, also
+        // when the menu is too long for a narrow window
+        int menuMax = std::max(rowDx - (6 * winBtn), 0);
         int natural = menuMax;
+        FitMenuBarPadding(win, menuMax);
         if (win->hwndMenuToolbar) {
             int btnCount = TbGetButtonCount(win->hwndMenuToolbar);
             if (btnCount > 0) {
@@ -10948,6 +10953,10 @@ static LRESULT FrameOnCommand(MainWindow* win, HWND hwnd, UINT msg, WPARAM wp, L
 
         case CmdTabGroupRestore:
             ShowOpenTabGroupDialog(win);
+            break;
+
+        case CmdOneTab:
+            OneTabCommand(win);
             break;
 
         case CmdDuplicateInNewWindow:

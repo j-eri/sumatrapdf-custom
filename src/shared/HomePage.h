@@ -66,6 +66,9 @@ bool HomePageOnHover(MainWindow* win, int x, int y);
 Str HomePageFilePathAtTemp(MainWindow* win, int x, int y);
 void HomePageOpenFile(MainWindow* win, Str path);
 void HomePageClearActiveEntry(MainWindow* win);
+// puts all tabs in the list on the Home tab and closes them; with no documents
+// open, shows the list
+void OneTabCommand(MainWindow* win);
 #endif
 TempStr HomeListRowsResultTemp(int* exitCodeOut);
 TempStr HomeSelectionResultTemp(int* exitCodeOut);

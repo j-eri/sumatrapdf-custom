@@ -25,6 +25,7 @@ void CreateMenuBarRebar(MainWindow*);
 void DestroyMenuBarRebar(MainWindow*);
 void ShowMenuBarRebar(MainWindow*);
 void RebuildMenuBarButtons(MainWindow*);
+void FitMenuBarPadding(MainWindow* win, int maxDx);
 bool IsShowingMenuBarRebar(MainWindow*);
 bool HandleMenuBarCommand(MainWindow*, int cmdId);
 bool ActivateMenuBarByAccel(MainWindow*, WCHAR accel);

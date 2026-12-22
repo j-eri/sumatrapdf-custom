@@ -209,6 +209,7 @@ static i32 gCommandsNoActivate[] = {
     CmdConvertImageToPdf,
     CmdTabGroupSave,
     CmdTabGroupRestore,
+    CmdOneTab,
     0,
 };
 // clang-format on

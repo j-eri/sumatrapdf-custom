@@ -41,6 +41,11 @@
 #include "ServerFiles.h"
 #include "HomePage.h"
 #include "HomePageCommon.h"
+#include "Tabs.h"
+#include "AIChatTypes.h"
+#include "WindowTab.h"
+#include "Notifications.h"
+#include "AppHelpersCommon.h"
 
 // Opens a URL from tip markup.
 static void OpenTipUrl(Str url) {
@@ -89,6 +94,16 @@ struct TipHookInstaller {
 static TipHookInstaller gTipHookInstaller;
 
 static void ClearHomeLayoutCache(MainWindow*);
+
+// the OneTab-like list of put-away tabs, see OneTabList.h
+static bool OneTabIsShown(MainWindow* win);
+static void OneTabRelayout(MainWindow* win);
+static void OneTabPaint(MainWindow* win, Gfx* gfx);
+static void OneTabPaintPill(MainWindow* win, Gfx* gfx);
+static bool OneTabOnMessage(MainWindow* win, UINT msg, LPARAM lp, LRESULT& res);
+static void OneTabScrollTo(MainWindow* win, int y);
+static bool OneTabNeedsScroll(MainWindow* win);
+static int gOneTabScrollY = 0;
 
 // the About box: the brand over the version, the link rows, a note, then a
 // hairline over the copy link and the other software
@@ -1324,6 +1339,11 @@ void HomePageInvalidateLayoutCache() {
 }
 
 void HomePageFocusSearch(MainWindow* win) {
+    if (OneTabIsShown(win)) {
+        HomePageRelayout(win);
+        HwndSetFocus(win->hwndFrame);
+        return;
+    }
     EnsureHomeSearchCreated(win);
     HomePageRelayout(win);
     if (win->homeSearch) {
@@ -2872,6 +2892,12 @@ static bool HomeMarqueeMessage(MainWindow* win, UINT msg, WPARAM wp, LPARAM lp) 
 }
 
 bool HomePageOnCanvasMessage(MainWindow* win, UINT msg, WPARAM wp, LPARAM lp, LRESULT& res) {
+    if (OneTabOnMessage(win, msg, lp, res)) {
+        return true;
+    }
+    if (OneTabIsShown(win)) {
+        return false;
+    }
     VirtRoot* root = win->homeRoot;
     if (!root || !root->owned) {
         return false;
@@ -3146,9 +3172,15 @@ void HomePageRepaintWinScrollbar(MainWindow* win) {
     if (ScrollbarsAreHidden() || ScrollbarsUseOverlay()) {
         return;
     }
-    auto& c = HomeLayout(win);
-    if (!c.valid || c.totalContentDy <= c.thumbsVisibleDy) {
-        return;
+    if (OneTabIsShown(win)) {
+        if (!OneTabNeedsScroll(win)) {
+            return;
+        }
+    } else {
+        auto& c = HomeLayout(win);
+        if (!c.valid || c.totalContentDy <= c.thumbsVisibleDy) {
+            return;
+        }
     }
     // relayout runs before ShowWindow, and again before the scrollbar theme is
     // applied. Those frame paints are dropped. This runs after a visible client
@@ -3176,6 +3208,10 @@ void HomePageRelayout(MainWindow* win) {
     }
     if (!HomePageShouldShow(win)) {
         HomePageHideSearch(win);
+        return;
+    }
+    if (OneTabIsShown(win)) {
+        OneTabRelayout(win);
         return;
     }
     EnsureHomeChrome(win);
@@ -3208,6 +3244,10 @@ void HomePageRelayout(MainWindow* win) {
     HomePageSyncChrome(l);
     PlaceHomeSearchEdit(win, l.rcSearchBorder);
     if (win->homeSearch) {
+        // the counterpart of the ShowWindow() in OneTabRelayout()
+        if (!win->homeSearch->IsVisible()) {
+            ShowWindow(win->homeSearch->hwnd, SW_SHOWNA);
+        }
         win->homeSearch->SetIsVisible(true);
     }
     UpdateHomeSearchCueBanner(win);
@@ -3216,6 +3256,10 @@ void HomePageRelayout(MainWindow* win) {
 }
 
 void DrawHomePage(MainWindow* win, Gfx* gfx) {
+    if (OneTabIsShown(win)) {
+        OneTabPaint(win, gfx);
+        return;
+    }
     if (!HomeLayout(win).valid || !win->homeRoot) {
         HomePageRelayout(win);
     }
@@ -3234,7 +3278,10 @@ void DrawHomePage(MainWindow* win, Gfx* gfx) {
     l.hasTip = c.hasTip;
     l.thumbnails = c.thumbs;
     DrawHomePageLayout(l);
+    OneTabPaintPill(win, gfx);
 }
+
+#include "OneTabList.h"
 
 // --- keyboard navigation of the file list (issue #1136) ---
 
@@ -3365,7 +3412,7 @@ static Rect HomeSelectionOutlineRect(const ThumbnailLayout& t) {
 // shifted left if it would extend past the right edge of the last outline in
 // that row.
 static void HomePageShowSelectionTooltip(MainWindow* win) {
-    if (!win || HomePageIsListView() || HomeSearchHasFocus(win)) {
+    if (!win || OneTabIsShown(win) || HomePageIsListView() || HomeSearchHasFocus(win)) {
         if (win) {
             win->DeleteToolTip();
         }
@@ -3476,6 +3523,9 @@ static HomeEntriesCtrl* HomeEntries(MainWindow* win) {
 }
 
 bool HomePageClearSelection(MainWindow* win) {
+    if (OneTabIsShown(win)) {
+        return false;
+    }
     HomeEntriesCtrl* entries = HomeEntries(win);
     if (!entries) {
         return false;
@@ -3495,6 +3545,10 @@ bool HomePageClearSelection(MainWindow* win) {
 }
 
 void HomePageMenuPaths(MainWindow* win, Str target, StrVec& paths) {
+    // the file list is not on screen, so nothing in it can be acted on
+    if (OneTabIsShown(win)) {
+        return;
+    }
     HomeEntriesCtrl* entries = HomeEntries(win);
     if (!entries) {
         return;
@@ -3531,6 +3585,9 @@ void HomePageClearActiveEntry(MainWindow* win) {
 // File of the entry at (x,y), empty if there is no entry there. Replaces the
 // old "look the click up in win->staticLinks" - entries are VirtCtrls now
 Str HomePageFilePathAtTemp(MainWindow* win, int x, int y) {
+    if (OneTabIsShown(win)) {
+        return {};
+    }
     HomeEntriesCtrl* entries = HomeEntries(win);
     if (!entries) {
         return {};
@@ -3565,6 +3622,9 @@ bool HomePageOnHover(MainWindow* win, int x, int y) {
 
 // file of the keyboard-selected entry, empty if there's no selection
 Str HomePageSelectedFilePathTemp(MainWindow* win) {
+    if (OneTabIsShown(win)) {
+        return {};
+    }
     auto& c = HomeLayout(win);
     int idx = win->homePageSelIdx;
     if (!c.valid || idx < 0 || idx >= len(c.thumbs)) {
@@ -3581,6 +3641,10 @@ Str HomePageSelectedFilePathTemp(MainWindow* win) {
 // steps; in list view only dRow matters. Moving up past the first row puts
 // focus in the search box
 void HomePageMoveSelection(MainWindow* win, int dCol, int dRow) {
+    if (OneTabIsShown(win)) {
+        OneTabScrollTo(win, gOneTabScrollY + (dRow * DpiScale(60)));
+        return;
+    }
     HomeEntriesCtrl* entries = HomeEntries(win);
     if (entries && entries->selection.explicitSelection) {
         HomePageClearSelection(win);
@@ -3643,7 +3707,8 @@ void HomePageOnVScroll(MainWindow* win, WPARAM wp) {
     int lineDy = HomePageIsListView() ? kHomeListRowDy : ThumbnailFrameSize().dy + kThumbsSpaceBetweenY;
     int pageDy = lineDy * 3;
 
-    int newScrollY = win->homePageScrollY;
+    bool oneTab = OneTabIsShown(win);
+    int newScrollY = oneTab ? gOneTabScrollY : win->homePageScrollY;
     switch (msg) {
         case SB_LINEUP:
             newScrollY -= lineDy;
@@ -3683,6 +3748,10 @@ void HomePageOnVScroll(MainWindow* win, WPARAM wp) {
             break;
     }
     newScrollY = std::max(newScrollY, 0);
+    if (oneTab) {
+        OneTabScrollTo(win, newScrollY);
+        return;
+    }
     if (newScrollY != win->homePageScrollY) {
         win->homePageScrollY = newScrollY;
         HomePageRelayout(win);
@@ -3691,6 +3760,10 @@ void HomePageOnVScroll(MainWindow* win, WPARAM wp) {
 }
 
 void HomePageOnMouseWheel(MainWindow* win, int delta) {
+    if (OneTabIsShown(win)) {
+        OneTabScrollTo(win, gOneTabScrollY - MulDiv(delta, DpiScale(90), WHEEL_DELTA));
+        return;
+    }
     int thumbsRowDy = HomePageIsListView() ? kHomeListRowDy : ThumbnailFrameSize().dy + kThumbsSpaceBetweenY;
 
     int scrollBy = thumbsRowDy / 3;
